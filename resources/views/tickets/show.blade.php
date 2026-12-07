@@ -32,4 +32,14 @@
     </table>
 
     <p>{{ $ticket->description ?? 'No description.' }}</p>
+
+    <div class="grid">
+        <a href="{{ route('tickets.edit', $ticket) }}" role="button" class="secondary">Edit</a>
+
+        <form method="POST" action="{{ route('tickets.destroy', $ticket) }}" onsubmit="return confirm('Delete this request?')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="contrast">Delete</button>
+        </form>
+    </div>
 </x-layout>
