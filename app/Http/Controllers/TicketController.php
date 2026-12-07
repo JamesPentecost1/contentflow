@@ -5,14 +5,33 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreTicketRequest;
 use App\Http\Requests\UpdateTicketRequest;
 use App\Models\Ticket;
+use Illuminate\Http\Request;
 
 class TicketController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tickets = Ticket::latest()->paginate(10);
+        $status = $request->query('status');
+        $priority = $request->query('priority');
 
-        return view('tickets.index', ['tickets' => $tickets]);
+        $tickets = Ticket::query()
+            ->when($status, fn ($query) => $query->where('status', $status))
+            ->when($priority, fn ($query) => $query->where('priority', $priority))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        $summary = [
+            'open' => Ticket::where('status', 'open')->count(),
+            'in_progress' => Ticket::where('status', 'in_progress')->count(),
+            'urgent' => Ticket::where('priority', 'urgent')->where('status', '!=', 'done')->count(),
+            'overdue' => Ticket::where('status', '!=', 'done')->whereDate('due_date', '<', today())->count(),
+        ];
+
+        return view('tickets.index', [
+            'tickets' => $tickets,
+            'summary' => $summary,
+        ]);
     }
 
     public function create()
