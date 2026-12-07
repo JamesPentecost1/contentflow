@@ -1,27 +1,25 @@
 <x-layout title="Requests">
     <h1>Requests</h1>
 
-    {{-- Summary metrics, counted in the view (for now) --}}
     <div class="grid">
         <article>
             <small>Open</small>
-            <h2>{{ $tickets->where('status', 'open')->count() }}</h2>
+            <h2>{{ $summary['open'] }}</h2>
         </article>
         <article>
             <small>In progress</small>
-            <h2>{{ $tickets->where('status', 'in_progress')->count() }}</h2>
+            <h2>{{ $summary['in_progress'] }}</h2>
         </article>
         <article>
             <small>Urgent, not done</small>
-            <h2>{{ $tickets->where('priority', 'urgent')->where('status', '!=', 'done')->count() }}</h2>
+            <h2>{{ $summary['urgent'] }}</h2>
         </article>
         <article>
             <small>Overdue</small>
-            <h2>{{ $tickets->where('status', '!=', 'done')->filter(fn ($ticket) => $ticket->due_date?->lt(today()))->count() }}</h2>
+            <h2>{{ $summary['overdue'] }}</h2>
         </article>
     </div>
 
-    {{-- Filters --}}
     <form method="GET" action="{{ route('tickets.index') }}">
         <fieldset role="group">
             <select name="status" aria-label="Status">
@@ -40,9 +38,8 @@
         </fieldset>
     </form>
 
-    {{-- Filter condition, copy 1 --}}
     <p>
-        Showing {{ $tickets->filter(fn ($ticket) => (! request('status') || $ticket->status === request('status')) && (! request('priority') || $ticket->priority === request('priority')))->count() }} requests
+        Showing {{ $tickets->total() }} requests
         · <a href="{{ route('tickets.index') }}">Clear filters</a>
     </p>
 
@@ -57,23 +54,33 @@
             </tr>
         </thead>
         <tbody>
-            @foreach ($tickets as $ticket)
-                {{-- Filter condition, copy 2 --}}
-                @if ((! request('status') || $ticket->status === request('status')) && (! request('priority') || $ticket->priority === request('priority')))
-                    <tr>
-                        <td><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->title }}</a></td>
-                        <td>{{ $ticket->requester }}</td>
-                        <td>{{ $ticket->statusLabel() }}</td>
-                        <td>{{ $ticket->priorityLabel() }}</td>
-                        <td>{{ $ticket->due_date?->format('M j') ?? '—' }}</td>
-                    </tr>
-                @endif
-            @endforeach
+            @forelse ($tickets as $ticket)
+                <tr>
+                    <td><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->title }}</a></td>
+                    <td>{{ $ticket->requester }}</td>
+                    <td>{{ $ticket->statusLabel() }}</td>
+                    <td>{{ $ticket->priorityLabel() }}</td>
+                    <td>{{ $ticket->due_date?->format('M j') ?? '—' }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5">No requests match these filters.</td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
 
-    {{-- Filter condition, copy 3 --}}
-    @if ($tickets->filter(fn ($ticket) => (! request('status') || $ticket->status === request('status')) && (! request('priority') || $ticket->priority === request('priority')))->isEmpty())
-        <p>No requests match these filters.</p>
-    @endif
+    <nav>
+        <ul>
+            <li>Page {{ $tickets->currentPage() }} of {{ $tickets->lastPage() }}</li>
+        </ul>
+        <ul>
+            @if ($tickets->previousPageUrl())
+                <li><a href="{{ $tickets->previousPageUrl() }}">Previous</a></li>
+            @endif
+            @if ($tickets->nextPageUrl())
+                <li><a href="{{ $tickets->nextPageUrl() }}">Next</a></li>
+            @endif
+        </ul>
+    </nav>
 </x-layout>

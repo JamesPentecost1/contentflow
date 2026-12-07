@@ -82,3 +82,15 @@ it('filters requests by status and priority', function () {
         ->assertSee('Urgent open request')
         ->assertDontSee('Finished low request');
 });
+
+it('finds matching requests beyond the first page', function () {
+    Ticket::factory()->create([
+        'title' => 'Old urgent request',
+        'priority' => 'urgent',
+        'created_at' => now()->subWeek(),
+    ]);
+    Ticket::factory(12)->create(['priority' => 'low']);
+
+    $this->get(route('tickets.index', ['priority' => 'urgent']))
+        ->assertSee('Old urgent request');
+});
