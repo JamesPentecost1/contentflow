@@ -1,10 +1,8 @@
 <?php
 
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-Route::get('/hello', function () {
-    return 'Hello from ContentFlow';
-});
+Route::redirect('/', '/tickets');
+
+Route::resource('tickets', TicketController::class);
